@@ -18,7 +18,7 @@ Repositorio: https://github.com/maxmorantenorio-crypto/paviflex-ec3-grupo1
 ## Requisitos
 
 - Un navegador web actual: Chrome, Edge o Firefox, en computadora o celular.
-- **No** requiere instalación, internet (si se usa el archivo local), cuentas, claves API ni servicios externos.
+- **No** requiere instalación, internet (si se usa el archivo local), cuentas, claves API ni servicios externos. La tipografía (Barlow, licencia SIL OFL) va incrustada en el archivo.
 
 ## Ejecución
 
