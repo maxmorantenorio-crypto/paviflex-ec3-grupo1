@@ -7,7 +7,7 @@ Aplicación web para diseñar la sección de un **pavimento flexible nuevo** (ca
 - **Curso:** Pavimentos – Universidad Científica del Sur
 - **Evaluación:** EC3 – Reto integrador (Grupo 1: pavimento flexible)
 - **Caso de proyecto:** Av. Industrial, Lurín (Lima), tramo Av. Gasoducto – Av. Sumapacha. Suelos reales publicados; tránsito hipotético.
-- **Versión:** v2
+- **Versión:** v2.0 (congelada el 27/11/2026; registro de pruebas en `PRUEBAS.md`)
 
 ## Enlace público
 
@@ -52,6 +52,7 @@ Para mostrar las validaciones: botón **Probar datos inválidos** (campos en roj
 index.html                 Aplicación completa (HTML + CSS + JavaScript, un solo archivo)
 README.md                  Este archivo
 validacion/PASO3.xlsx      Caso de validación independiente (hoja de cálculo)
+PRUEBAS.md                 Registro de 20 pruebas con datos válidos e inválidos
 docs/MapaFlujo.pdf         Mapa de flujo de la aplicación
 ```
 
