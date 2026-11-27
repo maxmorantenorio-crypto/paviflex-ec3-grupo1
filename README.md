@@ -11,7 +11,9 @@ Aplicación web para diseñar la sección de un **pavimento flexible nuevo** (ca
 
 ## Enlace público
 
-`https://USUARIO.github.io/paviflex-ec3-grupo1/` ← reemplazar USUARIO por la cuenta de GitHub del grupo.
+**https://maxmorantenorio-crypto.github.io/paviflex-ec3-grupo1/**
+
+Repositorio: https://github.com/maxmorantenorio-crypto/paviflex-ec3-grupo1
 
 ## Requisitos
 
