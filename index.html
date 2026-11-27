@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaviFlex · EC3 Pavimentos – Grupo 1 (prototipo académico)</title>
+<!--
+  PaviFlex v2 – Aplicación de diseño de pavimento flexible
+  Cambios v2: vista adaptada a celular (tablas con desplazamiento, gráficos escalables), pie de página.
+  EC3 Pavimentos – Grupo 1 – Universidad Científica del Sur
+  Método: AASHTO 93 por capas (clase S07) + Manual MTC 2014 (tránsito, rangos y mínimos)
+  Estructura del archivo:
+    1) ESTILOS (CSS)
+    2) INTERFAZ (HTML): pestañas por módulo
+    3) MOTOR DE CÁLCULO (JavaScript, entre MOTOR-INICIO y MOTOR-FIN): solo ecuaciones, sin interfaz
+    4) INTERFAZ (JavaScript): formularios, validaciones, tablas, gráficos y reporte
+  Funciona sin internet: abrir este archivo con doble clic en Chrome o Edge.
+-->
+<style>
+  :root{--azul:#1F4E78;--azul2:#DEEAF6;--verde:#E2EFDA;--verdeT:#375623;--amar:#FFF2CC;--rojo:#C00000;--rojoF:#FBE3E3;--nar:#FCE4D6;--gris:#595959;--borde:#BFBFBF}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;background:#F4F6F9}
+  header{background:var(--azul);color:#fff;padding:12px 20px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;font-size:12px;opacity:.9}
+  .proto{background:#FFF2CC;color:#7F6000;border-bottom:1px solid #E6D08A;padding:6px 20px;font-size:12px}
+  nav{display:flex;flex-wrap:wrap;gap:4px;padding:10px 20px 0;background:#fff;border-bottom:1px solid var(--borde)}
+  nav button{border:1px solid var(--borde);border-bottom:none;background:#EEF2F7;padding:8px 12px;cursor:pointer;border-radius:6px 6px 0 0;font-size:13px}
+  nav button.activo{background:#fff;font-weight:bold;color:var(--azul);border-color:var(--azul)}
+  nav button .n{display:inline-block;background:var(--azul);color:#fff;border-radius:10px;padding:0 6px;margin-right:4px;font-size:11px}
+  main{padding:16px 20px;max-width:1250px}
+  .tab{display:none}.tab.activo{display:block}
+  h2{color:var(--azul);font-size:18px;margin:4px 0 10px}
+  h3{color:var(--azul);font-size:15px;margin:16px 0 6px}
+  .card{background:#fff;border:1px solid var(--borde);border-radius:8px;padding:12px 14px;margin-bottom:12px;overflow-x:auto}
+  svg{max-width:100%;height:auto}
+  footer{padding:10px 20px 20px;font-size:11.5px;color:var(--gris)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  .campo label{display:block;font-weight:bold;font-size:12.5px;margin-bottom:2px}
+  .campo .fila{display:flex;align-items:center;gap:6px}
+  .campo input,.campo select{width:100%;padding:6px;border:1px solid var(--borde);border-radius:4px;background:var(--amar);font-size:13px}
+  .campo .u{min-width:48px;color:var(--gris);font-size:12px}
+  .campo .ayuda{font-size:11px;color:var(--gris);margin-top:2px}
+  .campo.err input,.campo.err select{border:2px solid var(--rojo);background:var(--rojoF)}
+  .campo .msg{font-size:11.5px;color:var(--rojo);margin-top:2px}
+  .campo .msg.av{color:#9C5700}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}
+  th{background:var(--azul);color:#fff;padding:5px 6px;text-align:left;font-weight:bold}
+  td{border:1px solid #D9D9D9;padding:4px 6px;vertical-align:top}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.res{background:var(--verde)}
+  td input,td select{width:100%;padding:3px;border:1px solid var(--borde);background:var(--amar);font-size:12.5px}
+  td.err input{border:2px solid var(--rojo);background:var(--rojoF)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+  .kpi{background:#fff;border:1px solid var(--borde);border-left:5px solid var(--azul);border-radius:6px;padding:8px 10px}
+  .kpi .t{font-size:11.5px;color:var(--gris)}.kpi .v{font-size:20px;font-weight:bold;color:var(--azul)}.kpi .s{font-size:11px;color:var(--gris)}
+  .aviso{border-radius:6px;padding:7px 10px;margin:4px 0;font-size:13px}
+  .aviso.error{background:var(--rojoF);border:1px solid #E6A1A1;color:#7A0000}
+  .aviso.warn{background:var(--nar);border:1px solid #F4B183;color:#843C0C}
+  .aviso.ok{background:var(--verde);border:1px solid #A9D08E;color:var(--verdeT)}
+  .btn{background:var(--azul);color:#fff;border:none;padding:8px 14px;border-radius:5px;cursor:pointer;font-size:13px;margin:2px 4px 2px 0}
+  .btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+  .btn.rojo{background:#fff;color:var(--rojo);border:1px solid var(--rojo)}
+  .flex{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+  .eq{font-family:Consolas,monospace;font-size:12px;color:#333}
+  .pequeño{font-size:11.5px;color:var(--gris)}
+  .estado{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--borde);padding:6px 20px;font-size:12.5px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11.5px;font-weight:bold}
+  .tag.ok{background:var(--verde);color:var(--verdeT)}.tag.no{background:var(--rojoF);color:var(--rojo)}.tag.w{background:var(--nar);color:#843C0C}
+  #reporte{background:#fff;padding:20px;border:1px solid var(--borde)}
+  #reporte h1{font-size:18px;color:var(--azul);margin:0}
+  #reporte table{margin-bottom:8px}
+  @media (max-width:700px){
+    header{padding:10px 12px} header h1{font-size:16px} main{padding:10px 8px} .proto,.estado{padding:6px 10px}
+    nav{padding:6px 6px 0} nav button{padding:6px 8px;font-size:12px}
+    .grid{grid-template-columns:1fr} .kpis{grid-template-columns:1fr 1fr} .kpi .v{font-size:17px}
+    table{font-size:11.5px} .flex>div{min-width:0!important;width:100%}
+  }
+  @media print{
+    header,nav,footer,.proto,.estado,.noimp,.tab:not(#t-reporte){display:none!important}
+    #t-reporte{display:block!important} main{padding:0;max-width:none} body{background:#fff;font-size:11px}
+    #reporte{border:none;padding:0} table{font-size:10px} .salto{page-break-before:always}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PaviFlex v2 · Diseño de pavimento flexible</h1>
+  <p>EC3 Pavimentos – Grupo 1 · AASHTO 93 por capas (clase S07) + Manual de Carreteras MTC 2014 · Caso: Av. Industrial, Lurín (Lima)</p>
+</header>
+<div class="proto">⚠ <b>Prototipo académico.</b> No sustituye el juicio profesional ni una revisión de ingeniería. Método, fuentes, supuestos y límites en la pestaña «Acerca de».</div>
+<div class="estado" id="estado">Calculando…</div>
+<nav id="nav"></nav>
+<main>
+  <!-- ================= Módulo 1 ================= -->
+  <section class="tab" id="t-m1">
+    <h2>Módulo 1 · Datos generales y criterios de diseño</h2>
+    <div class="card"><b>Casos precargados:</b>
+      <button class="btn sec" onclick="cargarCaso('base')">Caso base (Paso 1)</button>
+      <button class="btn rojo" onclick="cargarCaso('invalido')">Probar datos inválidos</button>
+      <span class="pequeño">Amarillo = dato editable. Cada campo indica unidad, rango admisible y fuente.</span>
+    </div>
+    <div class="card"><div class="grid" id="f-m1"></div></div>
+  </section>
+  <!-- ================= Módulo 2 ================= -->
+  <section class="tab" id="t-m2">
+    <h2>Módulo 2 · Tránsito de diseño (MTC 2014, Cap. 6)</h2>
+    <div class="card"><div class="grid" id="f-m2"></div></div>
+    <div class="card">
+      <h3>Composición vehicular (IMDA del año base)</h3>
+      <p class="pequeño">Tipos de eje (MTC Cuadro 6.3): SRS simple rueda simple (P/6.6)<sup>4</sup> · SRD simple rueda doble (P/8.2)<sup>4</sup> · TA1 tándem 1RS+1RD (P/14.8)<sup>4</sup> · TAN tándem 2RD (P/15.1)<sup>4</sup> · TR1 trídem 1RS+2RD (P/20.7)<sup>3.9</sup> · TRI trídem 3RD (P/21.8)<sup>3.9</sup>. Cargas legales máximas: S05 Cuadro 5.2.2 (Reglamento Nacional de Vehículos).</p>
+      <div id="tabVeh"></div>
+    </div>
+    <div class="card"><h3>Resultado del tránsito</h3><div id="resTr"></div></div>
+  </section>
+  <!-- ================= Módulo 3 ================= -->
+  <section class="tab" id="t-m3">
+    <h2>Módulo 3 · Subrasante, materiales, clima y drenaje</h2>
+    <div class="card"><h3>Subrasante</h3><div class="grid" id="f-sr"></div><div id="resSr"></div></div>
+    <div class="card"><h3>Capas granulares</h3><div class="grid" id="f-gr"></div><div id="resGr"></div></div>
+    <div class="card"><h3>Capa asfáltica (módulo por temperatura y frecuencia)</h3><div class="grid" id="f-as"></div><div id="resAs"></div></div>
+    <div class="card"><h3>Drenaje (coeficientes m)</h3><div class="grid" id="f-dr"></div><div id="resDr"></div></div>
+  </section>
+  <!-- ================= Módulo 4 ================= -->
+  <section class="tab" id="t-m4">
+    <h2>Módulo 4 · Diseño estructural AASHTO 93 por capas</h2>
+    <div class="card"><div class="grid" id="f-m4"></div></div>
+    <div class="card"><p class="eq">log(W18) = ZR·So + 9.36·log(SN+1) − 0.20 + log(ΔPSI/2.7) / [0.40 + 1094/(SN+1)^5.19] + 2.32·log(Mr) − 8.07 &nbsp;&nbsp;(AASHTO 1993; S07 lám. 42)</p>
+      <div id="resM4"></div></div>
+  </section>
+  <!-- ================= Módulo 5 ================= -->
+  <section class="tab" id="t-m5">
+    <h2>Módulo 5 · Sección final y controles constructivos</h2>
+    <div class="card"><div id="resM5"></div></div>
+  </section>
+  <!-- ================= Módulo 6 ================= -->
+  <section class="tab" id="t-m6">
+    <h2>Módulo 6 · Drenaje, desempeño esperado y mantenimiento</h2>
+    <div class="card"><div id="resM6"></div></div>
+  </section>
+  <!-- ================= Módulo 7 ================= -->
+  <section class="tab" id="t-m7">
+    <h2>Módulo 7 · Comparación de escenarios y alternativas</h2>
+    <div class="card"><div class="grid" id="f-m7"></div></div>
+    <div class="card"><div id="resM7"></div></div>
+  </section>
+  <!-- ================= Reporte ================= -->
+  <section class="tab" id="t-reporte">
+    <div class="noimp card"><button class="btn" onclick="window.print()">🖨 Imprimir / Guardar como PDF</button>
+      <span class="pequeño">En el diálogo de impresión elija «Guardar como PDF».</span></div>
+    <div id="reporte"></div>
+  </section>
+  <!-- ================= Acerca de ================= -->
+  <section class="tab" id="t-acerca">
+    <h2>Acerca de: método, fuentes, supuestos y límites</h2>
+    <div class="card" id="acerca"></div>
+  </section>
+</main>
+<footer>PaviFlex v2 · EC3 Pavimentos – Grupo 1 · Universidad Científica del Sur · Código fuente, instrucciones y validación: ver README del repositorio · Prototipo académico.</footer>
+
+<script>
+/* ============================================================================
+   MOTOR DE CÁLCULO  (sin interfaz: solo datos de normas y ecuaciones)
+   ============================================================================ */
+/*MOTOR-INICIO*/
+const NORMAS = {
+  // MTC Cuadro 6.3: ejes equivalentes para pavimentos flexibles  EE = (P/d)^e, P en toneladas
+  EJES: {
+    SRS: {d: 6.6,  e: 4,   nombre: 'Simple, rueda simple',          legal: 7},
+    SRD: {d: 8.2,  e: 4,   nombre: 'Simple, rueda doble',           legal: 11},
+    TA1: {d: 14.8, e: 4,   nombre: 'Tándem 1RS + 1RD',              legal: 16},
+    TAN: {d: 15.1, e: 4,   nombre: 'Tándem 2RD',                    legal: 18},
+    TR1: {d: 20.7, e: 3.9, nombre: 'Trídem 1RS + 2RD',              legal: 23},
+    TRI: {d: 21.8, e: 3.9, nombre: 'Trídem 3RD',                    legal: 25}
+  },
+  // MTC Cuadro 6.1: factores direccional y de carril
+  CONFIG: [
+    {id: '1c1s1', txt: '1 calzada · 1 sentido · 1 carril',  fd: 1.00, fc: 1.00},
+    {id: '1c1s2', txt: '1 calzada · 1 sentido · 2 carriles', fd: 1.00, fc: 0.80},
+    {id: '1c1s3', txt: '1 calzada · 1 sentido · 3 carriles', fd: 1.00, fc: 0.60},
+    {id: '1c1s4', txt: '1 calzada · 1 sentido · 4 carriles', fd: 1.00, fc: 0.50},
+    {id: '1c2s1', txt: '1 calzada · 2 sentidos · 1 carril por sentido',  fd: 0.50, fc: 1.00},
+    {id: '1c2s2', txt: '1 calzada · 2 sentidos · 2 carriles por sentido', fd: 0.50, fc: 0.80},
+    {id: '2c2s1', txt: '2 calzadas con separador · 1 carril por sentido',  fd: 0.50, fc: 1.00},
+    {id: '2c2s2', txt: '2 calzadas con separador · 2 carriles por sentido', fd: 0.50, fc: 0.80},
+    {id: '2c2s3', txt: '2 calzadas con separador · 3 carriles por sentido', fd: 0.50, fc: 0.60},
+    {id: '2c2s4', txt: '2 calzadas con separador · 4 carriles por sentido', fd: 0.50, fc: 0.50}
+  ],
+  // MTC Cuadros 12.1, 12.6, 12.8, 12.10, 12.11 y 12.17 (mínimos en mm)
+  TP: [
+    {tp:'TP0', desde:75000,    R:.65, ZR:-0.385, Pi:3.8, Pt:2.0, minC:50,  minB:150},
+    {tp:'TP1', desde:150001,   R:.70, ZR:-0.524, Pi:3.8, Pt:2.0, minC:50,  minB:150},
+    {tp:'TP2', desde:300001,   R:.75, ZR:-0.674, Pi:3.8, Pt:2.0, minC:60,  minB:150},
+    {tp:'TP3', desde:500001,   R:.80, ZR:-0.842, Pi:3.8, Pt:2.0, minC:70,  minB:150},
+    {tp:'TP4', desde:750001,   R:.80, ZR:-0.842, Pi:3.8, Pt:2.0, minC:80,  minB:200},
+    {tp:'TP5', desde:1000001,  R:.85, ZR:-1.036, Pi:4.0, Pt:2.5, minC:80,  minB:200},
+    {tp:'TP6', desde:1500001,  R:.85, ZR:-1.036, Pi:4.0, Pt:2.5, minC:90,  minB:200},
+    {tp:'TP7', desde:3000001,  R:.85, ZR:-1.036, Pi:4.0, Pt:2.5, minC:90,  minB:200},
+    {tp:'TP8', desde:5000001,  R:.90, ZR:-1.282, Pi:4.0, Pt:2.5, minC:100, minB:250},
+    {tp:'TP9', desde:7500001,  R:.90, ZR:-1.282, Pi:4.0, Pt:2.5, minC:110, minB:250},
+    {tp:'TP10',desde:10000001, R:.90, ZR:-1.282, Pi:4.0, Pt:2.5, minC:120, minB:250},
+    {tp:'TP11',desde:12500001, R:.90, ZR:-1.282, Pi:4.0, Pt:2.5, minC:130, minB:250},
+    {tp:'TP12',desde:15000001, R:.95, ZR:-1.645, Pi:4.2, Pt:3.0, minC:140, minB:250},
+    {tp:'TP13',desde:20000001, R:.95, ZR:-1.645, Pi:4.2, Pt:3.0, minC:150, minB:300},
+    {tp:'TP14',desde:25000001, R:.95, ZR:-1.645, Pi:4.2, Pt:3.0, minC:150, minB:300},
+    {tp:'TP15',desde:30000001, R:.95, ZR:-1.645, Pi:4.2, Pt:3.0, minC:150, minB:300}
+  ],
+  // S07 lám. 34 (AASHTO 1993): espesores mínimos en pulgadas según W18
+  MIN_AASHTO: [ {hasta:50000, c:1.0, b:4}, {hasta:150000, c:2.0, b:4}, {hasta:500000, c:2.5, b:4},
+                {hasta:2000000, c:3.0, b:6}, {hasta:7000000, c:3.5, b:6}, {hasta:Infinity, c:4.0, b:6} ],
+  // MTC Cuadro 6.13: Fp según espesor de carpeta (mm, filas) y PCN (psi, columnas)
+  FP_PCN: [80, 90, 100, 110, 120, 130, 140],
+  FP: {50:[1,1.30,1.80,2.13,2.91,3.59,4.37], 60:[1,1.33,1.72,2.18,2.69,3.27,3.92], 70:[1,1.30,1.65,2.05,2.49,2.99,3.53],
+       80:[1,1.28,1.59,1.94,2.32,2.74,3.20], 90:[1,1.25,1.53,1.84,2.17,2.52,2.91], 100:[1,1.23,1.48,1.75,2.04,2.35,2.68],
+       110:[1,1.21,1.43,1.66,1.91,2.17,2.44], 120:[1,1.19,1.38,1.59,1.80,2.02,2.25], 130:[1,1.17,1.34,1.52,1.70,1.89,2.09],
+       140:[1,1.15,1.30,1.46,1.62,1.78,1.94], 150:[1,1.13,1.26,1.39,1.52,1.66,1.79], 160:[1,1.12,1.24,1.36,1.47,1.59,1.71],
+       170:[1,1.11,1.21,1.31,1.41,1.51,1.61], 180:[1,1.09,1.18,1.27,1.36,1.45,1.53], 190:[1,1.08,1.16,1.24,1.31,1.39,1.46],
+       200:[1,1.08,1.15,1.22,1.28,1.35,1.41]},
+  // S07 lám. 40: curva de 1 Hz (temperatura °C, módulo dinámico MPa), digitalizada por el grupo
+  CURVA_1HZ: [[4,18200],[10,12300],[20,7300],[30,2500],[35,2400]],
+  // S07 lám. 33 / MTC Cuadro 12.15: coeficientes de drenaje m (rangos)
+  DRENAJE: {
+    calidades: ['Excelente','Bueno','Regular','Pobre','Muy malo'],
+    tiempos: ['Menos del 1 %','1 – 5 %','5 – 25 %','Más del 25 %'],
+    m: [ [[1.40,1.35],[1.35,1.30],[1.30,1.20],[1.20,1.20]],
+         [[1.35,1.25],[1.25,1.15],[1.15,1.00],[1.00,1.00]],
+         [[1.25,1.15],[1.15,1.05],[1.00,0.80],[0.80,0.80]],
+         [[1.15,1.05],[1.05,0.80],[0.80,0.60],[0.60,0.60]],
+         [[1.05,0.95],[0.95,0.75],[0.75,0.40],[0.40,0.40]] ]
+  }
+};
+
+const Motor = {
+  /** Ejes equivalentes de un eje: EE = (P/d)^e (MTC Cuadro 6.3) */
+  ee(tipo, P) { const e = NORMAS.EJES[tipo]; return e ? Math.pow(P / e.d, e.e) : 0; },
+  /** Factor vehículo pesado Fvp = suma de EE de sus ejes (S05 lám. 37–38) */
+  fvp(veh) { return veh.ejes.reduce((s, x) => s + Motor.ee(x.t, x.p), 0); },
+  /** Factor de crecimiento acumulado Fca = ((1+r)^n − 1)/r (MTC Cuadro 6.2; S05 lám. 33) */
+  fca(r, n) { return Math.abs(r) < 1e-9 ? n : (Math.pow(1 + r, n) - 1) / r; },
+  /** Fp por presión de contacto (MTC Cuadro 6.13): fila y columna inmediatas inferiores (conservador) */
+  fp(pcn, h_mm) {
+    const filas = Object.keys(NORMAS.FP).map(Number).sort((a, b) => a - b);
+    let f = filas[0]; for (const x of filas) if (x <= h_mm) f = x;
+    let j = 0; NORMAS.FP_PCN.forEach((p, i) => { if (p <= pcn) j = i; });
+    return NORMAS.FP[f][j];
+  },
+  /** CBR de diseño (MTC 4.3 g): ≥ 6 ensayos → promedio; < 6 → valor crítico (mínimo) */
+  cbrDiseno(lista) {
+    if (lista.length >= 6) return {cbr: lista.reduce((a, b) => a + b, 0) / lista.length, regla: 'promedio (6 o más ensayos, MTC 4.3 g)'};
+    return {cbr: Math.min(...lista), regla: 'valor crítico (menos de 6 ensayos, MTC 4.3 g)'};
+  },
+  categoriaSubrasante(cbr) {
+    if (cbr < 3) return 'S0 inadecuada'; if (cbr < 6) return 'S1 insuficiente'; if (cbr < 10) return 'S2 regular';
+    if (cbr < 20) return 'S3 buena'; if (cbr < 30) return 'S4 muy buena'; return 'S5 excelente';
+  },
+  /** Mr de subrasante en psi: correlaciones del curso (S07 lám. 24) o del MTC (2555·CBR^0.64) */
+  mrSubrasante(cbr, corr) {
+    if (corr === 'mtc') return 2555 * Math.pow(cbr, 0.64);
+    if (cbr <= 7.2) return 1500 * cbr;
+    if (cbr <= 20) return 3000 * Math.pow(cbr, 0.65);
+    return 4326 * Math.log(cbr) + 241;
+  },
+  /** Coeficientes de capa por las ecuaciones de los ábacos AASHTO (solo como referencia) */
+  a2Aashto(mr) { return 0.249 * Math.log10(mr) - 0.977; },
+  a3Aashto(mr) { return 0.227 * Math.log10(mr) - 0.839; },
+  /** Temperatura de la mezcla Ts (°C), hs en mm (S07 lám. 39) */
+  ts(Ta, hs) { return (-0.0093 * Ta * Ta + 1.569 * Ta - 1.578) * (-0.084 * Math.log(hs) + 1.55); },
+  /** Módulo dinámico (MPa) por interpolación lineal en la curva de 1 Hz (S07 lám. 40) */
+  eMezcla(ts) {
+    const c = NORMAS.CURVA_1HZ, t = Math.min(Math.max(ts, c[0][0]), c[c.length - 1][0]);
+    for (let i = 0; i < c.length - 1; i++)
+      if (t <= c[i + 1][0]) return c[i][1] + (c[i + 1][1] - c[i][1]) * (t - c[i][0]) / (c[i + 1][0] - c[i][0]);
+    return c[c.length - 1][1];
+  },
+  /** a1 = 0.184·ln(E psi) − 1.9547 (S07 lám. 40) */
+  a1(Epsi) { return 0.184 * Math.log(Epsi) - 1.9547; },
+  /** Parámetros MTC según el rango de tráfico */
+  rangoTP(w18) {
+    if (w18 < NORMAS.TP[0].desde) return null;
+    let r = NORMAS.TP[0]; for (const x of NORMAS.TP) if (w18 >= x.desde) r = x; return r;
+  },
+  minAashto(w18) { return NORMAS.MIN_AASHTO.find(x => w18 <= x.hasta); },
+  /** Lado derecho de la ecuación AASHTO 93 = log10(W18) admisible */
+  logW18(SN, ZR, So, dpsi, Mr) {
+    return ZR * So + 9.36 * Math.log10(SN + 1) - 0.20 + Math.log10(dpsi / 2.7) / (0.40 + 1094 / Math.pow(SN + 1, 5.19))
+           + 2.32 * Math.log10(Mr) - 8.07;
+  },
+  /** SN requerido: bisección de F(SN) = logW18(SN) − log10(W18) = 0 en [0.01, 20] */
+  resolverSN(W18, ZR, So, dpsi, Mr) {
+    const F = s => Motor.logW18(s, ZR, So, dpsi, Mr) - Math.log10(W18);
+    let lo = 0.01, hi = 20;
+    if (F(lo) > 0) return {sn: lo, ok: true, iter: 0};
+    if (F(hi) < 0) return {sn: NaN, ok: false, iter: 0};
+    let k = 0; for (; k < 60; k++) { const m = (lo + hi) / 2; if (F(m) < 0) lo = m; else hi = m; }
+    return {sn: (lo + hi) / 2, ok: true, iter: k};
+  },
+  techo(x, paso) { return Math.ceil(x / paso - 1e-9) * paso; },
+
+  /** Tránsito: ESAL por vehículo y W18 (MTC Cap. 6) */
+  transito(d, n) {
+    n = n ?? d.n;
+    const cfg = NORMAS.CONFIG.find(c => c.id === d.config);
+    const filas = d.vehiculos.map(v => {
+      const pesado = v.tipo !== 'ligero';
+      const r = (v.tipo === 'camion' ? d.rc : d.rp) / 100;
+      const fv = Motor.fvp(v), F = Motor.fca(r, n);
+      const esal = v.imda * 365 * cfg.fd * cfg.fc * fv * d.fp * F * d.factorTr;
+      return {nombre: v.nombre, tipo: v.tipo, pesado, imda: v.imda, fvp: fv, r, fca: F, esal,
+              incluido: pesado || d.incluirLigeros};
+    });
+    const w18 = filas.filter(f => f.incluido).reduce((s, f) => s + f.esal, 0);
+    filas.forEach(f => f.aporte = f.incluido ? f.esal / w18 : 0);
+    return {filas, w18, fd: cfg.fd, fc: cfg.fc, cfgTxt: cfg.txt};
+  },
+
+  /** Diseño completo de un escenario. d = datos de entrada (objeto plano) */
+  disenar(d) {
+    const R = {avisos: [], errores: [], pasos: []};
+    const av = (t, nivel = 'warn') => R.avisos.push({t, nivel});
+    // --- Paso 0: tránsito
+    d.fp = d.fpManual ? d.fpValor : Motor.fp(d.pcn, d.hfp);
+    R.tr = Motor.transito(d);
+    R.w18 = R.tr.w18;
+    R.tpObj = Motor.rangoTP(R.w18);
+    if (!R.tpObj) { R.errores.push('W18 menor de 75 000 EE: fuera del alcance del método (caminos de bajo volumen).'); return R; }
+    if (R.tpObj.tp === 'TP15') av('TP15 (más de 30 millones de EE): fuera del alcance del Manual MTC; se usan los mínimos de TP14.');
+    const P = R.tpObj; R.R = P.R; R.ZR = P.ZR; R.So = d.So; R.Pi = P.Pi; R.Pt = P.Pt; R.dpsi = P.Pi - P.Pt;
+    // --- Paso 3: subrasante
+    R.cbr = d.cbr;
+    if (R.cbr < 6) { R.errores.push('CBR de subrasante menor de 6 %: requiere mejoramiento o estabilización (fuera del alcance).'); return R; }
+    if (d.corrMr === 'mtc' && R.cbr > 10) av('La correlación del MTC (2555·CBR^0.64) está limitada a suelos finos con CBR ≤ 10 %: fuera de rango.');
+    R.mr3 = Motor.mrSubrasante(R.cbr, d.corrMr);
+    R.categoria = Motor.categoriaSubrasante(R.cbr);
+    // --- Paso 4: granulares
+    R.mr1 = d.mrBase; R.a2 = d.a2; R.mr2 = d.mrSub; R.a3 = d.a3; R.m2 = d.m2; R.m3 = d.m3;
+    if (R.w18 > 10e6 && d.cbrBase < 100) av('Para más de 10 millones de EE el MTC exige base con CBR 100 % (Cuadro 12.13).');
+    if (d.cbrSub < 40) av('La subbase debe tener CBR ≥ 40 % (MTC Cuadro 12.13).');
+    if (R.mr3 >= R.mr2) av('El Mr de la subrasante es mayor o igual que el de la subbase: la subbase no aporta estructuralmente.');
+    // --- Pasos 7, 9 y 11: números estructurales
+    const s1 = Motor.resolverSN(R.w18, R.ZR, R.So, R.dpsi, R.mr1);
+    const s2 = Motor.resolverSN(R.w18, R.ZR, R.So, R.dpsi, R.mr2);
+    const s3 = Motor.resolverSN(R.w18, R.ZR, R.So, R.dpsi, R.mr3);
+    if (!s1.ok || !s2.ok || !s3.ok) { R.errores.push('La ecuación AASHTO no converge en SN entre 0.01 y 20: revise W18 y los módulos.'); return R; }
+    R.sn1 = s1.sn; R.sn2 = s2.sn; R.sn3 = s3.sn;
+    // --- Mínimos
+    const mA = Motor.minAashto(R.w18);
+    R.minC = Math.max(P.minC / 10, mA.c * 2.54); R.minB = Math.max(P.minB / 10, mA.b * 2.54);
+    // --- Paso 5 y 8: a1 iterado con el espesor de carpeta
+    R.iter = []; let hs = d.hs0, h1 = null;
+    for (let k = 1; k <= 10; k++) {
+      const ts = Motor.ts(d.Ta, hs), eM = Motor.eMezcla(ts), ePsi = eM * 145.038;
+      const eD = d.topeE ? Math.min(ePsi, d.Etope) : ePsi;
+      const a1 = Motor.a1(eD);
+      const h1c = R.sn1 / a1 * 2.54;
+      const h1n = Motor.techo(Math.max(h1c, R.minC), d.redC);
+      R.iter.push({k, hs, ts, eM, ePsi, eD, a1, h1c, h1: h1n});
+      if (h1n * 10 === hs || h1n === h1) { h1 = h1n; break; }
+      h1 = h1n; hs = h1n * 10;
+    }
+    const it = R.iter[R.iter.length - 1];
+    R.ts = it.ts; R.eM = it.eM; R.ePsi = it.ePsi; R.a1 = it.a1; R.h1c = it.h1c; R.h1 = it.h1;
+    R.convergeA1 = R.iter.length < 10;
+    R.f = d.v / (2 * Math.PI);
+    if (it.ts < 4 || it.ts > 35) av('Ts fuera del rango de la curva (4 a 35 °C): se usa el valor del extremo.');
+    if (d.topeE && it.ePsi > d.Etope) av('E de la mezcla mayor de ' + d.Etope.toLocaleString('es-PE') + ' psi: se limita (AASHTO 1993, p. II-18).');
+    if (R.h1 * 10 < d.hfp && !d.fpManual) av('La carpeta final es más delgada que el espesor usado para leer Fp: revise Fp.');
+    R.sn1s = R.a1 * R.h1 / 2.54;
+    // --- Paso 10: base
+    R.h2c = Math.max(0, (R.sn2 - R.sn1s) / (R.a2 * R.m2)) * 2.54;
+    R.h2 = Motor.techo(Math.max(R.h2c, R.minB), d.redG);
+    R.sn2s = R.sn1s + R.a2 * R.m2 * R.h2 / 2.54;
+    // --- Paso 12: subbase
+    R.h3c = Math.max(0, (R.sn3 - R.sn2s) / (R.a3 * R.m3)) * 2.54;
+    // --- Alternativas
+    const A = {nombre: 'A · con subbase', c: R.h1, b: R.h2, s: Motor.techo(Math.max(R.h3c, d.minSub), d.redG)};
+    const bB = R.h3c === 0 ? R.h2 : Motor.techo(Math.max(R.h2, (R.sn3 - R.sn1s) / (R.a2 * R.m2) * 2.54), d.redG);
+    const B = {nombre: 'B · sin subbase', c: R.h1, b: bB, s: 0};
+    for (const X of [A, B]) {
+      X.total = X.c + X.b + X.s;
+      X.sn = R.a1 * X.c / 2.54 + R.a2 * R.m2 * X.b / 2.54 + R.a3 * R.m3 * X.s / 2.54;
+      X.margen = X.sn / R.sn3 - 1;
+      X.cumple = X.sn >= R.sn3 - 1e-9 && R.sn1s >= R.sn1 - 1e-9 && (X.s === 0 || R.sn2s >= R.sn2 - 1e-9);
+      X.volC = X.c / 100 * d.ancho * 1000; X.volG = (X.b + X.s) / 100 * d.ancho * 1000;
+      // desempeño: W18 admisible con el SN provisto sobre la subrasante
+      X.w18adm = Math.pow(10, Motor.logW18(X.sn, R.ZR, R.So, R.dpsi, R.mr3));
+      X.vida = Motor.vidaEstimada(d, X.w18adm);
+    }
+    R.alt = {A, B};
+    return R;
+  },
+  /** Años hasta que el tránsito acumulado alcanza el W18 admisible (bisección en t) */
+  vidaEstimada(d, w18adm) {
+    const W = t => Motor.transito(d, t).w18;
+    if (W(60) < w18adm) return 60;
+    let lo = 0, hi = 60; for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (W(m) < w18adm) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+};
+/*MOTOR-FIN*/
+
+/* ============================================================================
+   INTERFAZ: definición de campos (unidad, rango admisible, fuente)
+   ============================================================================ */
+const CAMPOS = {
+  'f-m1': [
+    {id:'proyecto', lab:'Nombre del proyecto', tipo:'texto', def:'Av. Industrial – Lurín, Lima'},
+    {id:'tramo', lab:'Tramo', tipo:'texto', def:'Av. Gasoducto – Av. Sumapacha'},
+    {id:'tipoVia', lab:'Tipo de vía', tipo:'sel', def:'arteria', ops:[['autopista','Autopista o carretera importante'],['arteria','Arteria principal urbana'],['colectora','Colectora'],['local','Local']], ayuda:'Define el rango de confiabilidad del curso (S07 lám. 36)'},
+    {id:'n', lab:'Periodo de diseño', u:'años', min:5, max:30, blando:[10,20], def:20, ayuda:'MTC 12.1.1: 10 o 20 años'},
+    {id:'config', lab:'Calzadas, sentidos y carriles', tipo:'sel', def:'1c2s2', ops:NORMAS.CONFIG.map(c=>[c.id,c.txt+' (Fd='+c.fd.toFixed(2)+', Fc='+c.fc.toFixed(2)+')']), ayuda:'MTC Cuadro 6.1'},
+    {id:'longitud', lab:'Longitud del tramo', u:'km', min:0.1, max:100, def:2},
+    {id:'ancho', lab:'Ancho de calzada pavimentada', u:'m', min:3, max:40, def:14.4, ayuda:'Solo para volúmenes (hipótesis: 4 carriles × 3.60 m)'}
+  ],
+  'f-m2': [
+    {id:'rp', lab:'Tasa de crecimiento de pasajeros (ligeros y buses)', u:'%', min:0, max:10, blando:[0,6], def:1.2, paso:0.1, ayuda:'INEI 2007–2017, provincia de Lima'},
+    {id:'rc', lab:'Tasa de crecimiento de carga (camiones)', u:'%', min:0, max:10, blando:[0,6], def:3.0, paso:0.1, ayuda:'Criterio prudente frente al PBI'},
+    {id:'pcn', lab:'Presión de contacto del neumático PCN', u:'psi', tipo:'sel', def:'80', ops:NORMAS.FP_PCN.map(p=>[String(p),p+' psi']), ayuda:'PCN = 0.90 × presión de inflado (MTC Cuadro 6.13). 80 psi → Fp = 1.00 ⚠'},
+    {id:'hfp', lab:'Espesor de carpeta para leer Fp', u:'mm', min:50, max:300, def:190, ayuda:'Fila inmediata inferior de la tabla (conservador)'},
+    {id:'incluirLigeros', lab:'Incluir vehículos ligeros en W18', tipo:'sel', def:'0', ops:[['0','No (criterio MTC / S05: solo pesados)'],['1','Sí (conservador)']]},
+    {id:'factorTr', lab:'Factor de ajuste del tránsito', u:'×', min:0.1, max:5, def:1, paso:0.05, ayuda:'1.00 = tránsito tal como se ingresó'}
+  ],
+  'f-sr': [
+    {id:'cbrLista', lab:'CBR de las calicatas (separados por coma)', tipo:'texto', def:'38, 35, 38, 21, 42, 21', ayuda:'De La Cruz y Paredes (2021), Tabla II'},
+    {id:'cbrManual', lab:'CBR de diseño manual (opcional)', u:'%', min:1, max:100, opcional:true, def:'', ayuda:'Si se llena, reemplaza la regla del MTC'},
+    {id:'corrMr', lab:'Correlación Mr – CBR', tipo:'sel', def:'curso', ops:[['curso','Curso S07 lám. 24 (tres tramos)'],['mtc','MTC: 2555·CBR^0.64 (solo CBR ≤ 10 %)']]}
+  ],
+  'f-gr': [
+    {id:'mrBase', lab:'Mr de la base granular', u:'psi', min:15000, max:60000, def:30000, ayuda:'Ábaco AASHTO (S07 lám. 38)'},
+    {id:'a2', lab:'Coeficiente a2', u:'/pulg', min:0.06, max:0.20, def:0.138, paso:0.001, ayuda:'S07 lám. 38; MTC 0.054/cm'},
+    {id:'cbrBase', lab:'CBR de la base', u:'%', min:20, max:150, def:100, ayuda:'MTC: 100 % si W18 > 10 millones'},
+    {id:'mrSub', lab:'Mr de la subbase granular', u:'psi', min:8000, max:40000, def:17000, ayuda:'Ábaco AASHTO (S07 lám. 38)'},
+    {id:'a3', lab:'Coeficiente a3', u:'/pulg', min:0.05, max:0.20, def:0.12, paso:0.001, ayuda:'S07 lám. 38; MTC 0.047/cm'},
+    {id:'cbrSub', lab:'CBR de la subbase', u:'%', min:10, max:100, def:40, ayuda:'MTC: mínimo 40 %'}
+  ],
+  'f-as': [
+    {id:'Ta', lab:'Temperatura media anual del aire Ta', u:'°C', min:0, max:35, def:19.6, paso:0.1, ayuda:'INEI–SENAMHI, Lima 2010–2019'},
+    {id:'v', lab:'Velocidad de operación de pesados', u:'km/h', min:5, max:100, def:15, ayuda:'Hora punta en Lima (AAP, TomTom 2025)'},
+    {id:'hs0', lab:'Espesor inicial de carpeta para iterar', u:'mm', min:50, max:300, def:190},
+    {id:'topeE', lab:'Limitar E a un máximo', tipo:'sel', def:'1', ops:[['1','Sí (AASHTO p. II-18)'],['0','No (como el ejemplo de clase)']]},
+    {id:'Etope', lab:'E máximo', u:'psi', min:200000, max:800000, def:450000}
+  ],
+  'f-dr': [
+    {id:'calDren', lab:'Calidad del drenaje', tipo:'sel', def:'1', ops:NORMAS.DRENAJE.calidades.map((c,i)=>[String(i),c]), ayuda:'S07 lám. 33'},
+    {id:'tSat', lab:'Tiempo cerca de la saturación', tipo:'sel', def:'0', ops:NORMAS.DRENAJE.tiempos.map((c,i)=>[String(i),c]), ayuda:'Lima: menos del 1 %'},
+    {id:'m2', lab:'m2 adoptado (base)', u:'-', min:0.4, max:1.4, def:1.00, paso:0.05, ayuda:'MTC adopta 1.00 (conservador)'},
+    {id:'m3', lab:'m3 adoptado (subbase)', u:'-', min:0.4, max:1.4, def:1.00, paso:0.05}
+  ],
+  'f-m4': [
+    {id:'So', lab:'Desviación estándar combinada So', u:'-', min:0.40, max:0.50, def:0.45, paso:0.01, ayuda:'S07 lám. 36: 0.45 para construcción nueva'},
+    {id:'redC', lab:'Redondeo de carpeta', u:'cm', min:0.5, max:5, def:1, paso:0.5},
+    {id:'redG', lab:'Redondeo de capas granulares', u:'cm', min:1, max:10, def:5},
+    {id:'minSub', lab:'Subbase mínima constructiva', u:'cm', min:10, max:30, def:15, ayuda:'MTC p. 134'}
+  ],
+  'f-m7': [
+    {id:'cbrE2', lab:'E2: CBR del subsector débil', u:'%', min:6, max:100, def:21, ayuda:'Calicatas C-04 y C-06'},
+    {id:'pcnS1', lab:'S1: PCN real', u:'psi', tipo:'sel', def:'100', ops:NORMAS.FP_PCN.map(p=>[String(p),p+' psi'])},
+    {id:'hfpS1', lab:'S1: espesor para Fp', u:'mm', min:50, max:300, def:200},
+    {id:'mS2', lab:'S2: m2 = m3', u:'-', min:0.4, max:1.4, def:1.25, paso:0.05, ayuda:'Tabla del curso para Lima: 1.25 – 1.35'},
+    {id:'altSel', lab:'Alternativa seleccionada', tipo:'sel', def:'A', ops:[['A','A · con subbase'],['B','B · sin subbase']]}
+  ]
+};
+const VEH_BASE = [
+  {nombre:'Auto / station wagon', tipo:'ligero', imda:2400, ejes:[{t:'SRS',p:1.0},{t:'SRS',p:1.0}]},
+  {nombre:'Camioneta',            tipo:'ligero', imda:900,  ejes:[{t:'SRS',p:1.5},{t:'SRS',p:2.0}]},
+  {nombre:'Microbús / combi',     tipo:'ligero', imda:250,  ejes:[{t:'SRS',p:2.5},{t:'SRD',p:4.0}]},
+  {nombre:'Ómnibus B2',           tipo:'bus',    imda:110,  ejes:[{t:'SRS',p:7},{t:'SRD',p:11}]},
+  {nombre:'Camión C2',            tipo:'camion', imda:380,  ejes:[{t:'SRS',p:7},{t:'SRD',p:11}]},
+  {nombre:'Camión C3',            tipo:'camion', imda:170,  ejes:[{t:'SRS',p:7},{t:'TAN',p:18}]},
+  {nombre:'T3S2',                 tipo:'camion', imda:70,   ejes:[{t:'SRS',p:7},{t:'TAN',p:18},{t:'TAN',p:18}]},
+  {nombre:'T3S3',                 tipo:'camion', imda:120,  ejes:[{t:'SRS',p:7},{t:'TAN',p:18},{t:'TRI',p:25}]}
+];
+let VEH = JSON.parse(JSON.stringify(VEH_BASE));
+
+/* ---------- utilidades de formato ---------- */
+const $ = id => document.getElementById(id);
+const fx = (x, d = 2) => (x === null || x === undefined || isNaN(x)) ? '—' : Number(x).toLocaleString('es-PE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const fe = x => (isNaN(x) ? '—' : Number(x).toLocaleString('es-PE', {maximumFractionDigits: 0}));
+const pc = (x, d = 1) => isNaN(x) ? '—' : (x * 100).toFixed(d) + ' %';
+const tagOk = b => `<span class="tag ${b ? 'ok' : 'no'}">${b ? 'CUMPLE' : 'NO CUMPLE'}</span>`;
+
+/* ---------- construcción de formularios ---------- */
+function crearCampos() {
+  for (const [cont, lista] of Object.entries(CAMPOS)) {
+    $(cont).innerHTML = lista.map(c => {
+      let ctrl;
+      if (c.tipo === 'sel') ctrl = `<select id="${c.id}">${c.ops.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+      else if (c.tipo === 'texto') ctrl = `<input id="${c.id}" type="text">`;
+      else ctrl = `<input id="${c.id}" type="number" step="${c.paso || 'any'}">`;
+      const rango = (c.min !== undefined) ? `Rango admisible: ${c.min} a ${c.max} ${c.u || ''}. ` : '';
+      return `<div class="campo" id="c-${c.id}"><label for="${c.id}">${c.lab}</label>
+        <div class="fila">${ctrl}${c.u ? `<span class="u">${c.u}</span>` : ''}</div>
+        <div class="ayuda">${rango}${c.ayuda || ''}</div><div class="msg" id="m-${c.id}"></div></div>`;
+    }).join('');
+  }
+  document.querySelectorAll('.campo input, .campo select').forEach(el => el.addEventListener('input', programarCalculo));
+}
+function ponerDefectos() {
+  for (const lista of Object.values(CAMPOS)) for (const c of lista) $(c.id).value = c.def;
+  VEH = JSON.parse(JSON.stringify(VEH_BASE));
+  dibujarTablaVeh();
+}
+
+/* ---------- tabla de vehículos editable ---------- */
+function dibujarTablaVeh() {
+  const ops = sel => Object.entries(NORMAS.EJES).map(([k, e]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${k}</option>`).join('') + `<option value="" ${!sel ? 'selected' : ''}>—</option>`;
+  let h = `<table><tr><th>Vehículo</th><th>Tipo</th><th>IMDA (veh/día)</th>`;
+  for (let i = 1; i <= 3; i++) h += `<th>Eje ${i}</th><th>Carga ${i} (t)</th>`;
+  h += `</tr>`;
+  VEH.forEach((v, i) => {
+    h += `<tr><td><input data-v="${i}" data-k="nombre" value="${v.nombre}"></td>
+      <td><select data-v="${i}" data-k="tipo">${[['ligero','Ligero'],['bus','Bus'],['camion','Camión']].map(o => `<option value="${o[0]}" ${o[0] === v.tipo ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></td>
+      <td id="ci-${i}"><input data-v="${i}" data-k="imda" type="number" value="${v.imda}"></td>`;
+    for (let j = 0; j < 3; j++) {
+      const e = v.ejes[j] || {t: '', p: ''};
+      h += `<td><select data-v="${i}" data-e="${j}" data-k="t">${ops(e.t)}</select></td>
+            <td id="cp-${i}-${j}"><input data-v="${i}" data-e="${j}" data-k="p" type="number" step="0.1" value="${e.p}"></td>`;
+    }
+    h += `</tr>`;
+  });
+  $('tabVeh').innerHTML = h + `</table><div id="msgVeh"></div>`;
+  $('tabVeh').querySelectorAll('input,select').forEach(el => el.addEventListener('input', leerTablaVeh));
+}
+function leerTablaVeh() {
+  $('tabVeh').querySelectorAll('[data-v]').forEach(el => {
+    const v = VEH[+el.dataset.v], k = el.dataset.k;
+    if (el.dataset.e !== undefined) {
+      const j = +el.dataset.e; v.ejes[j] = v.ejes[j] || {t: '', p: ''};
+      v.ejes[j][k] = k === 'p' ? (el.value === '' ? '' : +el.value) : el.value;
+    } else v[k] = k === 'imda' ? (el.value === '' ? '' : +el.value) : el.value;
+  });
+  programarCalculo();
+}
+
+/* ---------- lectura y validación de datos ---------- */
+function leerDatos() {
+  const d = {}, errores = [], avisos = [];
+  for (const lista of Object.values(CAMPOS)) for (const c of lista) {
+    const el = $(c.id), caja = $('c-' + c.id), msg = $('m-' + c.id);
+    caja.classList.remove('err'); msg.textContent = ''; msg.className = 'msg';
+    let val = el.value;
+    if (c.tipo === 'texto' || c.tipo === 'sel') { d[c.id] = val; if (c.tipo === 'texto' && !val.trim()) { caja.classList.add('err'); msg.textContent = 'Campo obligatorio.'; errores.push(c.lab + ': vacío'); } continue; }
+    if (val === '') { if (c.opcional) { d[c.id] = null; continue; } caja.classList.add('err'); msg.textContent = 'Campo obligatorio.'; errores.push(c.lab + ': vacío'); continue; }
+    val = +val;
+    if (isNaN(val) || val < c.min || val > c.max) { caja.classList.add('err'); msg.textContent = `Valor fuera del rango admisible (${c.min} a ${c.max} ${c.u || ''}).`; errores.push(`${c.lab}: ${el.value} fuera de rango`); continue; }
+    if (c.blando && (val < c.blando[0] || val > c.blando[1]) ) { msg.textContent = `Aviso: valor poco usual (habitual ${c.blando[0]} a ${c.blando[1]} ${c.u || ''}).`; msg.className = 'msg av'; avisos.push(`${c.lab}: valor poco usual`); }
+    if (c.id === 'n' && val !== 10 && val !== 20) { msg.textContent = 'Aviso: el MTC recomienda 10 o 20 años.'; msg.className = 'msg av'; avisos.push('Periodo distinto de 10 o 20 años'); }
+    d[c.id] = val;
+  }
+  // tipos
+  d.pcn = +d.pcn; d.incluirLigeros = d.incluirLigeros === '1'; d.topeE = d.topeE === '1'; d.pcnS1 = +d.pcnS1;
+  // CBR de las calicatas
+  const lista = String(d.cbrLista).split(/[;,\s]+/).filter(s => s !== '').map(Number);
+  if (!lista.length || lista.some(x => isNaN(x) || x <= 0 || x > 150)) { $('c-cbrLista').classList.add('err'); $('m-cbrLista').textContent = 'Ingrese valores numéricos entre 0 y 150 separados por comas.'; errores.push('CBR de calicatas inválidos'); }
+  d.cbrValores = lista;
+  // vehículos
+  const mv = []; let hayPesado = false;
+  VEH.forEach((v, i) => {
+    $('ci-' + i).classList.remove('err');
+    if (v.imda === '' || isNaN(v.imda) || v.imda < 0 || !Number.isInteger(v.imda)) { $('ci-' + i).classList.add('err'); mv.push(`${v.nombre}: IMDA debe ser un entero ≥ 0`); }
+    if (v.tipo !== 'ligero' && v.imda > 0) hayPesado = true;
+    v.ejes.forEach((e, j) => {
+      const cel = $(`cp-${i}-${j}`); if (cel) cel.classList.remove('err');
+      if (!e.t) return;
+      if (e.p === '' || isNaN(e.p) || e.p <= 0 || e.p > 40) { cel.classList.add('err'); mv.push(`${v.nombre}, eje ${j + 1}: carga imposible`); return; }
+      const leg = NORMAS.EJES[e.t].legal;
+      if (e.p > leg) avisos.push(`${v.nombre}, eje ${j + 1}: ${e.p} t supera la carga legal de ${leg} t (${e.t}).`);
+    });
+  });
+  if (!hayPesado && !d.incluirLigeros) mv.push('No hay vehículos pesados con IMDA > 0.');
+  errores.push(...mv);
+  $('msgVeh').innerHTML = mv.map(m => `<div class="aviso error">${m}</div>`).join('');
+  d.vehiculos = VEH.map(v => ({...v, ejes: v.ejes.filter(e => e.t && e.p !== '')}));
+  return {d, errores, avisos};
+}
+function datosEscenario(d, cambios) {
+  const x = JSON.parse(JSON.stringify(d)); Object.assign(x, cambios);
+  if (x.cbr === undefined) { const c = x.cbrManual ? {cbr: x.cbrManual, regla: 'valor manual'} : Motor.cbrDiseno(x.cbrValores); x.cbr = c.cbr; x.reglaCbr = c.regla; }
+  return x;
+}
+
+/* ---------- cálculo principal ---------- */
+let temporizador = null, ULTIMO = null;
+function programarCalculo() { clearTimeout(temporizador); temporizador = setTimeout(calcular, 250); }
+function calcular() {
+  const {d, errores, avisos} = leerDatos();
+  if (errores.length) {
+    $('estado').innerHTML = `<span class="tag no">DATOS INVÁLIDOS</span> Corrija ${errores.length} dato(s) marcados en rojo: ${errores.slice(0, 3).join(' · ')}${errores.length > 3 ? '…' : ''}`;
+    ['resTr','resSr','resGr','resAs','resDr','resM4','resM5','resM6','resM7','reporte'].forEach(id => $(id).innerHTML = `<div class="aviso error">No se calcula: hay ${errores.length} dato(s) inválido(s). Revise los campos en rojo.</div>`);
+    ULTIMO = null; return;
+  }
+  const E1 = datosEscenario(d, {});
+  const esc = {
+    E1: {nombre: 'E1 Caso base', desc: 'Datos ingresados', d: E1},
+    E2: {nombre: 'E2 Subsector débil', desc: `CBR = ${d.cbrE2} %`, d: datosEscenario(d, {cbr: d.cbrE2, reglaCbr: 'escenario 2'})},
+    S1: {nombre: 'S1 Presión real', desc: `PCN = ${d.pcnS1} psi`, d: datosEscenario(d, {pcn: d.pcnS1, hfp: d.hfpS1})},
+    S2: {nombre: 'S2 Drenaje', desc: `m2 = m3 = ${d.mS2}`, d: datosEscenario(d, {m2: d.mS2, m3: d.mS2})}
+  };
+  for (const k in esc) esc[k].R = Motor.disenar(esc[k].d);
+  const R = esc.E1.R;
+  ULTIMO = {d: E1, R, esc, avisosEntrada: avisos};
+  if (R.errores.length) {
+    $('estado').innerHTML = `<span class="tag no">FUERA DE ALCANCE</span> ${R.errores.join(' ')}`;
+  } else {
+    const alt = R.alt[d.altSel];
+    $('estado').innerHTML = `<span class="tag ok">CALCULADO</span> W18 = <b>${fe(R.w18)}</b> EE (${R.tpObj.tp}) · SN3 = <b>${fx(R.sn3, 3)}</b> · Alternativa ${d.altSel}: carpeta <b>${alt.c}</b> + base <b>${alt.b}</b> + subbase <b>${alt.s}</b> cm · ${tagOk(alt.cumple)} · avisos: ${R.avisos.length + avisos.length}`;
+  }
+  pintarTransito(); pintarM3(); pintarM4(); pintarM5(); pintarM6(); pintarM7(); pintarReporte();
+}
+
+/* ---------- módulo 2 ---------- */
+function pintarTransito() {
+  const {R, d} = ULTIMO; if (!R.tr) return;
+  let h = `<div class="kpis">
+    <div class="kpi"><div class="t">W18 en el carril de diseño</div><div class="v">${fe(R.w18)}</div><div class="s">EE de 8.2 t en ${d.n} años</div></div>
+    <div class="kpi"><div class="t">Rango de tráfico (MTC 12.1)</div><div class="v">${R.tpObj ? R.tpObj.tp : '—'}</div><div class="s">${R.tpObj ? 'R = ' + pc(R.R, 0) + ' · ZR = ' + R.ZR : 'fuera de alcance'}</div></div>
+    <div class="kpi"><div class="t">Fd · Fc</div><div class="v">${fx(R.tr.fd * R.tr.fc, 2)}</div><div class="s">${R.tr.cfgTxt}</div></div>
+    <div class="kpi"><div class="t">Fp (Cuadro 6.13)</div><div class="v">${fx(d.fp, 2)}</div><div class="s">PCN ${d.pcn} psi · fila ${d.hfp} mm</div></div></div>`;
+  h += `<table><tr><th>Vehículo</th><th>Tipo</th><th>IMDA</th><th>Fvp (EE/veh)</th><th>r</th><th>Fca</th><th>ESAL en ${d.n} años</th><th>Aporte</th><th>¿Entra en W18?</th></tr>`;
+  for (const f of R.tr.filas) h += `<tr><td>${f.nombre}</td><td>${f.tipo}</td><td class="num">${fe(f.imda)}</td><td class="num">${fx(f.fvp, 4)}</td><td class="num">${pc(f.r)}</td><td class="num">${fx(f.fca, 3)}</td><td class="num res">${fe(f.esal)}</td><td class="num">${pc(f.aporte)}</td><td>${f.incluido ? 'Sí' : 'No (ligero)'}</td></tr>`;
+  h += `</table><p class="eq">ESAL = IMDA · 365 · Fd · Fc · Fvp · Fp · Fca &nbsp;·&nbsp; Fca = ((1+r)^n − 1)/r &nbsp;(MTC Cap. 6; S05 láms. 31–39)</p>`;
+  $('resTr').innerHTML = h + listaAvisos(ULTIMO.avisosEntrada);
+}
+function listaAvisos(arr) { return arr.map(a => `<div class="aviso warn">⚠ ${typeof a === 'string' ? a : a.t}</div>`).join(''); }
+
+/* ---------- módulo 3 ---------- */
+function pintarM3() {
+  const {R, d} = ULTIMO;
+  if (R.mr3 === undefined) { const m = `<div class="aviso error">${R.errores.join(' ')}</div>`; ['resSr','resGr','resAs','resDr'].forEach(i => $(i).innerHTML = m); return; }
+  $('resSr').innerHTML = `<table><tr><th>CBR de diseño</th><th>Regla</th><th>Categoría (MTC 4.11)</th><th>Mr subrasante</th><th>Ecuación</th></tr>
+    <tr><td class="num res">${fx(R.cbr, 1)} %</td><td>${d.reglaCbr}</td><td>${R.categoria}</td><td class="num res">${fe(R.mr3)} psi</td>
+    <td class="eq">${d.corrMr === 'mtc' ? 'Mr = 2555·CBR^0.64 (MTC)' : (R.cbr <= 7.2 ? 'Mr = 1500·CBR' : R.cbr <= 20 ? 'Mr = 3000·CBR^0.65' : 'Mr = 4326·ln(CBR) + 241')} (psi)</td></tr></table>`;
+  $('resGr').innerHTML = `<table><tr><th>Capa</th><th>Mr (psi)</th><th>a adoptado (/pulg)</th><th>a por ecuación del ábaco AASHTO</th></tr>
+    <tr><td>Base</td><td class="num">${fe(R.mr1)}</td><td class="num res">${fx(R.a2, 3)}</td><td class="num">${fx(Motor.a2Aashto(R.mr1), 3)} <span class="pequeño">(0.249·log E − 0.977)</span></td></tr>
+    <tr><td>Subbase</td><td class="num">${fe(R.mr2)}</td><td class="num res">${fx(R.a3, 3)}</td><td class="num">${fx(Motor.a3Aashto(R.mr2), 3)} <span class="pequeño">(0.227·log E − 0.839)</span></td></tr></table>`;
+  let h = `<p>Frecuencia de carga f = v / 2π = ${d.v} / 2π = <b>${fx(R.f, 2)} Hz</b> → se usa la curva de <b>1 Hz</b> (la más cercana por el lado conservador; S07 lám. 40).</p>
+    <table><tr><th>Iteración</th><th>hs (mm)</th><th>Ts (°C)</th><th>E (MPa)</th><th>E (psi)</th><th>E de diseño (psi)</th><th>a1 (/pulg)</th><th>h1 calc. (cm)</th><th>h1 adoptado (cm)</th></tr>`;
+  for (const it of R.iter) h += `<tr><td>${it.k}</td><td class="num">${fe(it.hs)}</td><td class="num">${fx(it.ts, 1)}</td><td class="num">${fe(it.eM)}</td><td class="num">${fe(it.ePsi)}</td><td class="num">${fe(it.eD)}</td><td class="num res">${fx(it.a1, 3)}</td><td class="num">${fx(it.h1c, 1)}</td><td class="num">${it.h1}</td></tr>`;
+  h += `</table><p class="eq">Ts = (−0.0093·Ta² + 1.569·Ta − 1.578)(−0.084·ln hs + 1.55) · a1 = 0.184·ln(E) − 1.9547 (S07 láms. 39–40)</p>`;
+  h += R.convergeA1 ? `<div class="aviso ok">La iteración a1–h1 converge.</div>` : `<div class="aviso warn">La iteración a1–h1 no convergió en 10 pasos.</div>`;
+  $('resAs').innerHTML = h;
+  const rng = NORMAS.DRENAJE.m[+d.calDren][+d.tSat];
+  $('resDr').innerHTML = `<p>Tabla del curso para «${NORMAS.DRENAJE.calidades[+d.calDren]}» y «${NORMAS.DRENAJE.tiempos[+d.tSat]}»: m = <b>${rng[1].toFixed(2)} – ${rng[0].toFixed(2)}</b>. Adoptado: m2 = ${fx(d.m2)}, m3 = ${fx(d.m3)}.</p>` +
+    (d.m2 > rng[0] || d.m3 > rng[0] ? `<div class="aviso warn">⚠ El m adoptado supera el máximo de la tabla para la condición elegida.</div>` : '');
+}
+
+/* ---------- módulo 4 ---------- */
+function pintarM4() {
+  const {R} = ULTIMO;
+  if (R.errores.length) { $('resM4').innerHTML = `<div class="aviso error">${R.errores.join(' ')}</div>`; return; }
+  const filas = [
+    ['0','Tránsito de diseño W18','Σ IMDA·365·Fd·Fc·Fvp·Fp·Fca', fe(R.w18), 'EE','MTC Cap. 6'],
+    ['1','Confiabilidad R y ZR','según TP '+R.tpObj.tp, pc(R.R,0)+' / '+R.ZR, '-','MTC 12.6 y 12.8; S07 lám. 36'],
+    ['1','So','construcción nueva', fx(R.So,2), '-','S07 lám. 36'],
+    ['2','ΔPSI = Pi − Pt', fx(R.Pi,1)+' − '+fx(R.Pt,1), fx(R.dpsi,1), '-','MTC 12.10 a 12.12'],
+    ['3','Mr de subrasante','correlación del curso', fe(R.mr3), 'psi','S07 lám. 24'],
+    ['5','a1 de la carpeta','0.184·ln(E) − 1.9547', fx(R.a1,3), '/pulg','S07 lám. 40'],
+    ['7','SN1 (Mr base = '+fe(R.mr1)+' psi)','ecuación AASHTO 93', fx(R.sn1,3), '-','S07 lám. 42'],
+    ['8','h1 calculado = SN1 / a1', fx(R.sn1,3)+' / '+fx(R.a1,3), fx(R.h1c,1), 'cm','S07 lám. 44'],
+    ['8','h1 adoptado','máx(cálculo, mín. '+fx(R.minC,1)+' cm), redondeo', R.h1, 'cm','MTC 12.17; S07 lám. 34'],
+    ['8','SN1* = a1·h1','', fx(R.sn1s,3), '-','S07 lám. 44'],
+    ['9','SN2 (Mr subbase = '+fe(R.mr2)+' psi)','ecuación AASHTO 93', fx(R.sn2,3), '-','S07 lám. 45'],
+    ['10','h2 calculado = (SN2 − SN1*)/(a2·m2)', '('+fx(R.sn2,3)+' − '+fx(R.sn1s,3)+')/('+fx(R.a2,3)+'·'+fx(R.m2,2)+')', fx(R.h2c,1), 'cm','S07 lám. 47'],
+    ['10','h2 adoptado','máx(cálculo, mín. '+fx(R.minB,1)+' cm), redondeo', R.h2, 'cm','MTC 12.17'],
+    ['10','SN2* = SN1* + a2·m2·h2','', fx(R.sn2s,3), '-','S07 lám. 47'],
+    ['11','SN3 (Mr subrasante = '+fe(R.mr3)+' psi)','ecuación AASHTO 93', fx(R.sn3,3), '-','S07 lám. 48'],
+    ['12','h3 calculado = (SN3 − SN2*)/(a3·m3)', '('+fx(R.sn3,3)+' − '+fx(R.sn2s,3)+')/('+fx(R.a3,3)+'·'+fx(R.m3,2)+')', fx(R.h3c,1), 'cm','S07 lám. 50']
+  ];
+  let h = `<div class="kpis">
+    <div class="kpi"><div class="t">SN1 requerido</div><div class="v">${fx(R.sn1,3)}</div><div class="s">sobre la base</div></div>
+    <div class="kpi"><div class="t">SN2 requerido</div><div class="v">${fx(R.sn2,3)}</div><div class="s">sobre la subbase</div></div>
+    <div class="kpi"><div class="t">SN3 requerido</div><div class="v">${fx(R.sn3,3)}</div><div class="s">sobre la subrasante</div></div></div>
+    <table><tr><th>Paso</th><th>Descripción</th><th>Ecuación / sustitución</th><th>Valor</th><th>Unidad</th><th>Fuente</th></tr>`;
+  for (const f of filas) h += `<tr><td>${f[0]}</td><td>${f[1]}</td><td class="eq">${f[2]}</td><td class="num res">${f[3]}</td><td>${f[4]}</td><td>${f[5]}</td></tr>`;
+  h += `</table>` + (R.h3c === 0 ? `<div class="aviso ok">SN2* ≥ SN3: la subbase no es necesaria estructuralmente (h3 = 0).</div>` : '');
+  $('resM4').innerHTML = h + listaAvisos(R.avisos);
+}
+
+/* ---------- esquema de la sección (SVG a escala) ---------- */
+function svgSeccion(alts, escala = 4) {
+  const ancho = 170, sep = 60, top = 30, colores = {c: '#404040', b: '#C9A66B', s: '#E3D3A8', sr: '#B4A58C'};
+  const maxT = Math.max(...alts.map(a => a.total)) + 15;
+  const W = alts.length * (ancho + sep) + 40, H = top + maxT * escala + 30;
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial" font-size="12">`;
+  alts.forEach((a, i) => {
+    const x = 20 + i * (ancho + sep); let y = top;
+    g += `<text x="${x + ancho / 2}" y="18" text-anchor="middle" font-weight="bold" fill="#1F4E78">${a.nombre}</text>`;
+    for (const [k, lab, col] of [['c', 'Carpeta asfáltica', colores.c], ['b', 'Base granular', colores.b], ['s', 'Subbase granular', colores.s]]) {
+      if (!a[k]) continue; const h = a[k] * escala;
+      g += `<rect x="${x}" y="${y}" width="${ancho}" height="${h}" fill="${col}" stroke="#222"/>`;
+      g += `<text x="${x + ancho / 2}" y="${y + h / 2 + 4}" text-anchor="middle" fill="${k === 'c' ? '#fff' : '#222'}">${lab}</text>`;
+      g += `<text x="${x + ancho + 6}" y="${y + h / 2 + 4}" fill="#222">${a[k]} cm</text>`; y += h;
+    }
+    g += `<rect x="${x}" y="${y}" width="${ancho}" height="${15 * escala}" fill="${colores.sr}" stroke="#222" stroke-dasharray="4 3"/>`;
+    g += `<text x="${x + ancho / 2}" y="${y + 7.5 * escala + 4}" text-anchor="middle">Subrasante</text>`;
+    g += `<text x="${x + ancho / 2}" y="${H - 6}" text-anchor="middle" fill="#1F4E78">Total ${a.total} cm · SN ${fx(a.sn, 2)}</text>`;
+  });
+  return g + `</svg>`;
+}
+
+/* ---------- módulo 5 ---------- */
+function pintarM5() {
+  const {R, d} = ULTIMO;
+  if (R.errores.length) { $('resM5').innerHTML = `<div class="aviso error">${R.errores.join(' ')}</div>`; return; }
+  const A = R.alt.A, B = R.alt.B;
+  let h = `<div class="flex"><div>${svgSeccion([A, B])}</div><div style="flex:1;min-width:380px">
+    <table><tr><th>Control</th><th>Alt. A</th><th>Alt. B</th></tr>
+    <tr><td>Carpeta asfáltica en caliente (cm)</td><td class="num">${A.c}</td><td class="num">${B.c}</td></tr>
+    <tr><td>Base granular CBR ${d.cbrBase} % (cm)</td><td class="num">${A.b}</td><td class="num">${B.b}</td></tr>
+    <tr><td>Subbase granular CBR ${d.cbrSub} % (cm)</td><td class="num">${A.s}</td><td class="num">${B.s}</td></tr>
+    <tr><td>Espesor total (cm)</td><td class="num">${A.total}</td><td class="num">${B.total}</td></tr>
+    <tr><td>SN provisto</td><td class="num res">${fx(A.sn,3)}</td><td class="num res">${fx(B.sn,3)}</td></tr>
+    <tr><td>SN3 requerido</td><td class="num">${fx(R.sn3,3)}</td><td class="num">${fx(R.sn3,3)}</td></tr>
+    <tr><td>Margen (SN provisto / SN3 − 1)</td><td class="num">${pc(A.margen)}</td><td class="num">${pc(B.margen)}</td></tr>
+    <tr><td>Carpeta ≥ mínimo (${fx(R.minC,1)} cm, MTC/AASHTO)</td><td>${tagOk(A.c >= R.minC)}</td><td>${tagOk(B.c >= R.minC)}</td></tr>
+    <tr><td>Base ≥ mínimo (${fx(R.minB,1)} cm, MTC/AASHTO)</td><td>${tagOk(A.b >= R.minB)}</td><td>${tagOk(B.b >= R.minB)}</td></tr>
+    <tr><td>SN1* ≥ SN1 (protección de la base)</td><td>${tagOk(R.sn1s >= R.sn1)}</td><td>${tagOk(R.sn1s >= R.sn1)}</td></tr>
+    <tr><td>Verificación global</td><td>${tagOk(A.cumple)}</td><td>${tagOk(B.cumple)}</td></tr>
+    <tr><td>Carpeta (m³/km)</td><td class="num">${fe(A.volC)}</td><td class="num">${fe(B.volC)}</td></tr>
+    <tr><td>Granular (m³/km)</td><td class="num">${fe(A.volG)}</td><td class="num">${fe(B.volG)}</td></tr>
+    <tr><td>Granular total del tramo (${d.longitud} km, m³)</td><td class="num">${fe(A.volG * d.longitud)}</td><td class="num">${fe(B.volG * d.longitud)}</td></tr>
+    </table><p class="pequeño">Coherencia constructiva: carpeta redondeada a ${d.redC} cm, granulares a ${d.redG} cm; subbase mínima ${d.minSub} cm. Espesores en centímetros (práctica peruana).</p></div></div>`;
+  $('resM5').innerHTML = h;
+}
+
+/* ---------- módulo 6 ---------- */
+function svgCurvaW18(d, R, alt) {
+  const W = 560, H = 260, m = {l: 70, r: 20, t: 20, b: 40}, n = d.n, tMax = Math.max(n, Math.min(60, Math.ceil(alt.vida)) + 2);
+  const pts = []; for (let t = 0; t <= tMax; t += tMax / 60) pts.push([t, Motor.transito(d, t).w18]);
+  const yMax = Math.max(alt.w18adm, pts[pts.length - 1][1]) * 1.1;
+  const X = t => m.l + t / tMax * (W - m.l - m.r), Y = w => H - m.b - w / yMax * (H - m.t - m.b);
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial" font-size="11">`;
+  g += `<line x1="${m.l}" y1="${H - m.b}" x2="${W - m.r}" y2="${H - m.b}" stroke="#555"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H - m.b}" stroke="#555"/>`;
+  for (let i = 0; i <= 4; i++) { const w = yMax * i / 4; g += `<text x="${m.l - 6}" y="${Y(w) + 4}" text-anchor="end">${(w / 1e6).toFixed(0)} M</text><line x1="${m.l}" x2="${W - m.r}" y1="${Y(w)}" y2="${Y(w)}" stroke="#eee"/>`; }
+  for (let t = 0; t <= tMax; t += 5) g += `<text x="${X(t)}" y="${H - m.b + 15}" text-anchor="middle">${t}</text>`;
+  g += `<text x="${(W) / 2}" y="${H - 6}" text-anchor="middle">Años</text><text x="14" y="${H / 2}" transform="rotate(-90 14 ${H / 2})" text-anchor="middle">EE acumulados</text>`;
+  g += `<polyline fill="none" stroke="#1F4E78" stroke-width="2" points="${pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`;
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(alt.w18adm)}" y2="${Y(alt.w18adm)}" stroke="#C00000" stroke-dasharray="5 4"/>`;
+  g += `<text x="${W - m.r}" y="${Y(alt.w18adm) - 5}" text-anchor="end" fill="#C00000">W18 admisible Alt. ${d.altSel}</text>`;
+  g += `<line x1="${X(n)}" x2="${X(n)}" y1="${m.t}" y2="${H - m.b}" stroke="#548235" stroke-dasharray="3 3"/><text x="${X(n) + 4}" y="${m.t + 10}" fill="#548235">n = ${n} años</text>`;
+  return g + `</svg>`;
+}
+function pintarM6() {
+  const {R, d} = ULTIMO;
+  if (R.errores.length) { $('resM6').innerHTML = `<div class="aviso error">${R.errores.join(' ')}</div>`; return; }
+  const alt = R.alt[d.altSel], rng = NORMAS.DRENAJE.m[+d.calDren][+d.tSat];
+  const vida = alt.vida >= 60 ? 'más de 60' : fx(alt.vida, 1);
+  let h = `<h3>Drenaje</h3><p>Condición: drenaje «${NORMAS.DRENAJE.calidades[+d.calDren]}», saturación «${NORMAS.DRENAJE.tiempos[+d.tSat]}» → la tabla admite m = ${rng[1].toFixed(2)} – ${rng[0].toFixed(2)}; se adoptó m = ${fx(d.m2)} (MTC). El escenario S2 muestra el efecto de un m mayor.</p>
+    <ul><li>Bombeo transversal de la calzada y pendiente longitudinal que eviten encharcamientos.</li>
+    <li>Cunetas, sumideros y bordillos libres; controlar fugas de riego y redes de agua, que en Lima son la principal fuente de humedad.</li>
+    <li>${d.altSel === 'A' ? 'La subbase granular actúa como capa drenante y de separación entre la base y la arena de subrasante.' : 'Sin subbase, verificar que la base no se contamine con finos de la subrasante durante la construcción.'}</li></ul>
+    <h3>Desempeño esperado – Alternativa ${d.altSel}</h3>
+    <div class="kpis"><div class="kpi"><div class="t">W18 admisible con el SN provisto</div><div class="v">${fe(alt.w18adm)}</div><div class="s">misma R, So y ΔPSI</div></div>
+    <div class="kpi"><div class="t">W18 de diseño</div><div class="v">${fe(R.w18)}</div><div class="s">${d.n} años</div></div>
+    <div class="kpi"><div class="t">Relación admisible / diseño</div><div class="v">${fx(alt.w18adm / R.w18, 2)}</div><div class="s">> 1: reserva estructural</div></div>
+    <div class="kpi"><div class="t">Vida estructural estimada</div><div class="v">${vida}</div><div class="s">años hasta Pt = ${fx(R.Pt,1)}</div></div></div>
+    ${svgCurvaW18(d, R, alt)}
+    <p class="pequeño">La vida estimada resuelve en qué año el tránsito acumulado alcanza el W18 admisible del SN provisto, con la ecuación AASHTO 93. Es un indicador comparativo, no una predicción de campo.</p>
+    <h3>Recomendación inicial de mantenimiento (referencial)</h3>
+    <table><tr><th>Tipo</th><th>Actividad</th><th>Frecuencia orientativa</th></tr>
+    <tr><td>Rutinario</td><td>Limpieza de cunetas y sumideros, sellado de fisuras, bacheo puntual, control de fugas</td><td>Anual</td></tr>
+    <tr><td>Monitoreo</td><td>Inspección visual (PCI) e IRI; deflectometría si aparece fatiga</td><td>Cada 2 a 3 años</td></tr>
+    <tr><td>Periódico</td><td>Sello asfáltico o microcapa para impermeabilizar y rejuvenecer la superficie</td><td>Hacia el año ${Math.round(d.n * 0.4)}, según el monitoreo</td></tr>
+    <tr><td>Rehabilitación</td><td>Fresado y recapeo, diseñado con deflexiones medidas (sobrecapas, fuera del alcance de esta app)</td><td>Cuando el PSI se acerque a Pt = ${fx(R.Pt,1)}</td></tr></table>
+    <p class="pequeño">Recomendación referencial del grupo, no calculada. Consultar el Manual de Carreteras: Mantenimiento o Conservación Vial (MTC) para el plan definitivo.</p>`;
+  $('resM6').innerHTML = h;
+}
+
+/* ---------- módulo 7 ---------- */
+function svgBarrasSN(esc) {
+  const ks = Object.keys(esc).filter(k => !esc[k].R.errores.length);
+  if (!ks.length) return '';
+  const W = 620, H = 260, m = {l: 50, r: 10, t: 20, b: 50}, gw = (W - m.l - m.r) / ks.length;
+  const yMax = Math.max(...ks.flatMap(k => [esc[k].R.alt.A.sn, esc[k].R.sn3])) * 1.15;
+  const Y = v => H - m.b - v / yMax * (H - m.t - m.b);
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial" font-size="11">`;
+  for (let i = 0; i <= 4; i++) { const v = yMax * i / 4; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`; }
+  ks.forEach((k, i) => {
+    const R = esc[k].R, x0 = m.l + i * gw + gw * 0.15, bw = gw * 0.3;
+    [['A', '#1F4E78'], ['B', '#8FAADC']].forEach(([a, col], j) => {
+      const v = R.alt[a].sn; g += `<rect x="${x0 + j * bw}" y="${Y(v)}" width="${bw - 4}" height="${H - m.b - Y(v)}" fill="${col}"/>`;
+      g += `<text x="${x0 + j * bw + (bw - 4) / 2}" y="${Y(v) - 3}" text-anchor="middle">${v.toFixed(2)}</text>`;
+    });
+    g += `<line x1="${x0 - 6}" x2="${x0 + 2 * bw + 2}" y1="${Y(R.sn3)}" y2="${Y(R.sn3)}" stroke="#C00000" stroke-width="2"/>`;
+    g += `<text x="${x0 + bw}" y="${H - m.b + 15}" text-anchor="middle">${k} (${R.tpObj.tp})</text>`;
+  });
+  g += `<rect x="${m.l}" y="${H - 18}" width="10" height="10" fill="#1F4E78"/><text x="${m.l + 14}" y="${H - 9}">SN provisto Alt. A</text>
+        <rect x="${m.l + 130}" y="${H - 18}" width="10" height="10" fill="#8FAADC"/><text x="${m.l + 144}" y="${H - 9}">SN provisto Alt. B</text>
+        <line x1="${m.l + 260}" x2="${m.l + 280}" y1="${H - 13}" y2="${H - 13}" stroke="#C00000" stroke-width="2"/><text x="${m.l + 284}" y="${H - 9}">SN3 requerido</text>`;
+  return g + `</svg>`;
+}
+function pintarM7() {
+  const {esc, d} = ULTIMO;
+  let h = `<table><tr><th>Escenario</th><th>Variable</th><th>W18 (EE)</th><th>TP</th><th>SN3</th><th>Alt.</th><th>Carpeta</th><th>Base</th><th>Subbase</th><th>Total (cm)</th><th>SN provisto</th><th>Margen</th><th>Verificación</th></tr>`;
+  for (const k in esc) {
+    const {R, nombre, desc} = esc[k];
+    if (R.errores.length) { h += `<tr><td>${nombre}</td><td>${desc}</td><td colspan="11"><div class="aviso error">${R.errores.join(' ')}</div></td></tr>`; continue; }
+    ['A', 'B'].forEach((a, j) => { const X = R.alt[a];
+      h += `<tr>${j === 0 ? `<td rowspan="2">${nombre}</td><td rowspan="2">${desc}</td><td rowspan="2" class="num">${fe(R.w18)}</td><td rowspan="2">${R.tpObj.tp}</td><td rowspan="2" class="num">${fx(R.sn3,3)}</td>` : ''}
+        <td>${a}</td><td class="num">${X.c}</td><td class="num">${X.b}</td><td class="num">${X.s}</td><td class="num">${X.total}</td><td class="num res">${fx(X.sn,3)}</td><td class="num">${pc(X.margen)}</td><td>${tagOk(X.cumple)}</td></tr>`; });
+  }
+  h += `</table><h3>Gráfico comparativo</h3>${svgBarrasSN(esc)}`;
+  const R = esc.E1.R;
+  if (!R.errores.length) {
+    const A = R.alt.A, B = R.alt.B, E2 = esc.E2.R;
+    h += `<h3>Matriz de decisión (caso base)</h3><table><tr><th>Criterio</th><th>Alt. A · con subbase</th><th>Alt. B · sin subbase</th><th>Favorece</th></tr>
+      <tr><td>Margen de SN en E1</td><td class="num">${pc(A.margen)}</td><td class="num">${pc(B.margen)}</td><td>${A.margen > B.margen ? 'A' : 'B'}</td></tr>
+      <tr><td>Margen de SN en E2 (subsector débil)</td><td class="num">${E2.alt ? pc(E2.alt.A.margen) : '—'}</td><td class="num">${E2.alt ? pc(E2.alt.B.margen) : '—'}</td><td>A</td></tr>
+      <tr><td>Material granular (m³/km)</td><td class="num">${fe(A.volG)}</td><td class="num">${fe(B.volG)}</td><td>B</td></tr>
+      <tr><td>Drenaje y separación</td><td>Capa drenante adicional</td><td>Depende de la subrasante (SP/SP-SM permeable)</td><td>A (moderado)</td></tr>
+      <tr><td>Constructibilidad y plazo</td><td>Una capa más</td><td>Una capa menos</td><td>B</td></tr></table>
+      <div class="aviso ok"><b>Alternativa seleccionada: ${d.altSel === 'A' ? 'A · con subbase' : 'B · sin subbase'}</b> (cámbiela en el formulario de arriba). ${d.altSel === 'A' ? 'Conserva margen en los subsectores de CBR bajo, aporta drenaje y separación, a cambio de más material granular.' : 'Es más económica y rápida, con menor margen en los subsectores de CBR bajo.'}</div>`;
+  }
+  $('resM7').innerHTML = h;
+}
+
+/* ---------- reporte imprimible ---------- */
+function pintarReporte() {
+  const {R, d, esc} = ULTIMO;
+  if (R.errores.length) { $('reporte').innerHTML = `<div class="aviso error">${R.errores.join(' ')}</div>`; return; }
+  const alt = R.alt[d.altSel], hoy = new Date().toLocaleString('es-PE');
+  $('reporte').innerHTML = `
+    <h1>Reporte técnico · Diseño de pavimento flexible</h1>
+    <p class="pequeño">PaviFlex v2 · EC3 Pavimentos – Grupo 1 · generado el ${hoy}<br><b>Prototipo académico:</b> no sustituye el juicio profesional ni una revisión de ingeniería.</p>
+    <h3>1. Proyecto y criterios</h3>
+    <table><tr><td>Proyecto</td><td>${d.proyecto}</td><td>Tramo</td><td>${d.tramo}</td></tr>
+    <tr><td>Periodo de diseño</td><td>${d.n} años</td><td>Configuración</td><td>${R.tr.cfgTxt}</td></tr>
+    <tr><td>Método</td><td colspan="3">AASHTO 93 por capas (S07) · tránsito, rangos y mínimos del Manual MTC 2014</td></tr></table>
+    <h3>2. Tránsito</h3>
+    <table><tr><th>Vehículo</th><th>IMDA</th><th>Fvp</th><th>r</th><th>Fca</th><th>ESAL</th><th>Aporte</th></tr>
+    ${R.tr.filas.filter(f => f.incluido).map(f => `<tr><td>${f.nombre}</td><td class="num">${fe(f.imda)}</td><td class="num">${fx(f.fvp,4)}</td><td class="num">${pc(f.r)}</td><td class="num">${fx(f.fca,3)}</td><td class="num">${fe(f.esal)}</td><td class="num">${pc(f.aporte)}</td></tr>`).join('')}</table>
+    <p>Fd·Fc = ${fx(R.tr.fd * R.tr.fc,2)} · Fp = ${fx(d.fp,2)} · <b>W18 = ${fe(R.w18)} EE → ${R.tpObj.tp}</b> · R = ${pc(R.R,0)}, ZR = ${R.ZR}, So = ${R.So}, ΔPSI = ${fx(R.dpsi,1)}</p>
+    <h3>3. Materiales</h3>
+    <p>CBR de diseño = ${fx(R.cbr,1)} % (${d.reglaCbr}) → Mr = ${fe(R.mr3)} psi · Base: Mr = ${fe(R.mr1)} psi, a2 = ${R.a2} · Subbase: Mr = ${fe(R.mr2)} psi, a3 = ${R.a3} · Carpeta: Ts = ${fx(R.ts,1)} °C, E = ${fe(R.ePsi)} psi → a1 = ${fx(R.a1,3)} · m2 = ${d.m2}, m3 = ${d.m3}</p>
+    <h3>4. Diseño por capas</h3>
+    <table><tr><th>SN1</th><th>SN2</th><th>SN3</th><th>h1 calc.</th><th>h1</th><th>SN1*</th><th>h2 calc.</th><th>h2</th><th>SN2*</th><th>h3 calc.</th></tr>
+    <tr><td class="num">${fx(R.sn1,3)}</td><td class="num">${fx(R.sn2,3)}</td><td class="num">${fx(R.sn3,3)}</td><td class="num">${fx(R.h1c,1)} cm</td><td class="num">${R.h1} cm</td><td class="num">${fx(R.sn1s,3)}</td><td class="num">${fx(R.h2c,1)} cm</td><td class="num">${R.h2} cm</td><td class="num">${fx(R.sn2s,3)}</td><td class="num">${fx(R.h3c,1)} cm</td></tr></table>
+    <h3>5. Sección final – Alternativa ${d.altSel}</h3>
+    <div class="flex"><div>${svgSeccion([alt], 3.5)}</div><div style="flex:1">
+    <table><tr><td>Carpeta asfáltica en caliente</td><td class="num">${alt.c} cm</td></tr><tr><td>Base granular (CBR ${d.cbrBase} %)</td><td class="num">${alt.b} cm</td></tr>
+    <tr><td>Subbase granular (CBR ${d.cbrSub} %)</td><td class="num">${alt.s} cm</td></tr><tr><td>SN provisto / SN3</td><td class="num">${fx(alt.sn,3)} / ${fx(R.sn3,3)}</td></tr>
+    <tr><td>Verificación</td><td>${tagOk(alt.cumple)}</td></tr><tr><td>Vida estructural estimada</td><td class="num">${alt.vida >= 60 ? '> 60' : fx(alt.vida,1)} años</td></tr></table></div></div>
+    <h3 class="salto">6. Escenarios</h3>
+    <table><tr><th>Escenario</th><th>Variable</th><th>W18</th><th>TP</th><th>SN3</th><th>Alt. A (cm)</th><th>Alt. B (cm)</th></tr>
+    ${Object.values(esc).map(e => e.R.errores.length ? `<tr><td>${e.nombre}</td><td colspan="6">${e.R.errores.join(' ')}</td></tr>` :
+      `<tr><td>${e.nombre}</td><td>${e.desc}</td><td class="num">${fe(e.R.w18)}</td><td>${e.R.tpObj.tp}</td><td class="num">${fx(e.R.sn3,3)}</td><td>${e.R.alt.A.c}+${e.R.alt.A.b}+${e.R.alt.A.s} ${e.R.alt.A.cumple ? '✓' : '✗'}</td><td>${e.R.alt.B.c}+${e.R.alt.B.b}+0 ${e.R.alt.B.cumple ? '✓' : '✗'}</td></tr>`).join('')}</table>
+    <h3>7. Advertencias</h3>${R.avisos.length + ULTIMO.avisosEntrada.length ? listaAvisos([...ULTIMO.avisosEntrada, ...R.avisos]) : '<p>Sin advertencias.</p>'}
+    <h3>8. Límites y fuentes</h3><div class="pequeño">${textoAcerca(true)}</div>`;
+}
+
+/* ---------- acerca de ---------- */
+function textoAcerca(corto) {
+  return `<p><b>Problema:</b> diseñar la sección de un pavimento flexible nuevo (carpeta asfáltica en caliente sobre base y subbase granulares) para un caso de proyecto, mostrando cada cálculo intermedio.</p>
+  <p><b>Método:</b> AASHTO 1993 por capas, como en la clase S07 (SN1, SN2 y SN3 con los módulos de base, subbase y subrasante). Tránsito con las fórmulas del Manual MTC 2014 (Cap. 6). R, ZR, Pi, Pt y espesores mínimos según el rango TP del MTC.</p>
+  <p><b>Supuestos:</b> suelos reales publicados (De La Cruz y Paredes, 2021) y tránsito hipotético · cargas máximas legales por eje · Fp por presión de contacto (80 psi en el caso base ⚠) · módulo de la mezcla leído de la curva de 1 Hz (digitalizada) · E limitado a 450 000 psi · m = 1.00 (MTC).</p>
+  <p><b>Rango de uso:</b> 75 000 EE ≤ W18 ≤ 30 millones de EE (TP0 a TP14) · CBR de subrasante ≥ 6 % · Ta entre 0 y 35 °C · capas granulares no tratadas.</p>
+  <p><b>Fuera de alcance:</b> análisis mecanístico (deformaciones), método del Instituto del Asfalto, bases estabilizadas, sobrecapas y rehabilitación, costos detallados, mejoramiento de subrasante.</p>
+  ${corto ? '' : `<p><b>Fuentes:</b></p><ol>
+   <li>AASHTO (1993). <i>Guide for Design of Pavement Structures</i>. Washington, D.C. Parte II (coeficientes de capa, p. II-18); Apéndice D.</li>
+   <li>MTC (2014). <i>Manual de Carreteras: Suelos, Geología, Geotecnia y Pavimentos – Sección Suelos y Pavimentos</i>. R.D. N.° 10-2014-MTC/14. Cuadros 4.11, 6.1, 6.2, 6.3, 6.13, 12.1, 12.6, 12.8, 12.10–12.13, 12.15 y 12.17; sección 4.3 g.</li>
+   <li>Elescano Muñoz, C. (2025). <i>Estudio de tráfico para diseño de pavimentos</i> (S05). Universidad Científica del Sur.</li>
+   <li>Elescano Muñoz, C. (2025). <i>Diseño de pavimento flexible</i> (S07), láms. 24 a 50. Universidad Científica del Sur.</li>
+   <li>De La Cruz Vega, S. A. y Paredes Cahuana, G. A. (2021). Diseño de infraestructura vial con pavimento flexible… avenida Industrial, Lurín. <i>Memoria Investigaciones en Ingeniería</i>, 21, 108–114.</li>
+   <li>INEI (2021). <i>Anuario de Estadísticas Ambientales 2021</i>, Cuadro 1.1.1.A.1 (temperatura, fuente SENAMHI).</li></ol>
+   <p><b>Uso de IA:</b> el código fue generado con apoyo de Claude (Anthropic) y verificado por el grupo contra la hoja de validación PASO3.xlsx. Ver la bitácora de IA.</p>`}`;
+}
+
+/* ---------- casos y pestañas ---------- */
+function cargarCaso(c) {
+  ponerDefectos();
+  if (c === 'invalido') { $('n').value = 45; $('cbrLista').value = '38, -5, abc'; $('Ta').value = ''; VEH[4].imda = -10; VEH[5].ejes[1].p = 60; dibujarTablaVeh(); }
+  calcular();
+}
+const TABS = [['t-m1','1','Datos generales'],['t-m2','2','Tránsito'],['t-m3','3','Materiales'],['t-m4','4','Diseño'],['t-m5','5','Sección final'],['t-m6','6','Drenaje y desempeño'],['t-m7','7','Comparación'],['t-reporte','','Reporte'],['t-acerca','','Acerca de']];
+function mostrar(id) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activo', t.id === id)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('activo', b.dataset.t === id)); window.scrollTo(0, 0); }
+$('nav').innerHTML = TABS.map(t => `<button data-t="${t[0]}" onclick="mostrar('${t[0]}')">${t[1] ? `<span class="n">${t[1]}</span>` : ''}${t[2]}</button>`).join('');
+$('acerca').innerHTML = textoAcerca(false);
+crearCampos(); ponerDefectos(); mostrar('t-m1'); calcular();
+</script>
+</body>
+</html>
